@@ -1,3 +1,4 @@
+import type { MutationReference } from "./FunctionReference.js"
 import { useState, useCallback } from "react";
 import { useTether } from "./TetherProvider";
 
@@ -26,6 +27,10 @@ export type MutationResult<TParams, TResult> = {
     error: Error | null
 }
 
+/** Uses the generated mutation's input for mutate and its output for the resolved value. */
+export function useMutation<Input, Output>(
+    mutation: MutationReference<Input, Output>,
+): MutationResult<Input, Output>
 /**
  * Prepares a Tether mutation.
  *
@@ -43,7 +48,11 @@ export type MutationResult<TParams, TResult> = {
  * await mutate({ roomId, text })
  * ```
  */
-export function useMutation<TParams = Record<string, any>, TResult = any>(mutationName: string): MutationResult<TParams, TResult> {
+export function useMutation<TParams = Record<string, any>, TResult = any>(mutationName: string): MutationResult<TParams, TResult>
+export function useMutation<TParams, TResult>(
+    mutation: string | MutationReference<TParams, TResult>,
+): MutationResult<TParams, TResult> {
+    const mutationName = typeof mutation === "string" ? mutation : mutation["tether.mutation"];
     const { tetherClient } = useTether();
     const [pendingCount, setPendingCount] = useState(0);
     const [error, setError] = useState<Error | null>(null);

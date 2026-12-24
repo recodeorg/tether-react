@@ -1,3 +1,4 @@
+import type { QueryArgs, QueryReference } from "./FunctionReference.js"
 import { useMemo, useSyncExternalStore } from "react";
 import type { TetherClient, TetherError } from "@tetherdb/client";
 import { useTether } from "./TetherProvider";
@@ -43,6 +44,11 @@ function readQueryResult<T>(client: TetherClient, queryName: string, paramsStrin
     return next
 }
 
+/** Subscribes using the input and output types of a generated query. */
+export function useQuery<Input, Output>(
+    query: QueryReference<Input, Output>,
+    ...args: QueryArgs<Input>
+): QueryResult<Output>
 /**
  * Subscribes to a Tether query and re-renders when its data or error changes.
  *
@@ -62,7 +68,9 @@ function readQueryResult<T>(client: TetherClient, queryName: string, paramsStrin
  * const { data, error } = useQuery<Profile>("getProfile", { userId })
  * ```
  */
-export function useQuery<T = any>(queryName: string, params: Record<string, any> | "pass" = {}): QueryResult<T> {
+export function useQuery<T = any>(queryName: string, params?: Record<string, any> | "pass"): QueryResult<T>
+export function useQuery<T>(query: string | QueryReference<unknown, T>, params: unknown = {}): QueryResult<T> {
+    const queryName = typeof query === "string" ? query : query["tether.query"]
     const { tetherClient } = useTether()
     const skip = params === "pass"
     const paramsString = skip ? "" : JSON.stringify(params)
