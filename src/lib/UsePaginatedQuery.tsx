@@ -1,3 +1,4 @@
+import type { QueryArgs, QueryReference } from "./FunctionReference.js"
 import { useMemo, useSyncExternalStore } from "react";
 import { TetherError, type TetherClient } from "@tetherdb/client";
 import { useTether } from "./TetherProvider";
@@ -386,6 +387,24 @@ class PaginatedQuery<T> {
     }
 }
 
+// Distribute over unions so each alternative keeps its own required fields.
+type PageParams<Input> = Input extends unknown
+    ? Omit<Input, "StartCursor" | "EndCursor"> & { StartCursor?: never, EndCursor?: never }
+    : never
+
+// An input-only schema leaves the result unknown. When a result is declared,
+// require a page and infer the row type from its Data field.
+type PageReference<Input, Output> = QueryReference<Input, Output> & (
+    unknown extends Output ? unknown :
+    NonNullable<Output> extends { Data: unknown[] | null } ? unknown : never
+)
+type PageRow<Output> = NonNullable<Output> extends { Data: (infer Row)[] | null } ? Row : unknown
+
+/** Infers rows from the generated query's Data array and supplies both cursors. */
+export function usePaginatedQuery<Input, Output>(
+    query: PageReference<Input, Output>,
+    ...args: QueryArgs<PageParams<Input>>
+): PaginatedQueryResult<PageRow<Output>>
 /**
  * Subscribes to a cursor-paginated query and stitches the pages into one list.
  *
@@ -407,7 +426,12 @@ class PaginatedQuery<T> {
  * const { data, hasMore, loadMore } = usePaginatedQuery<Message>("listMessages", { roomId })
  * ```
  */
-export function usePaginatedQuery<T = any>(queryName: string, params: Record<string, any> | "pass" = {}): PaginatedQueryResult<T> {
+export function usePaginatedQuery<T = any>(queryName: string, params?: Record<string, any> | "pass"): PaginatedQueryResult<T>
+export function usePaginatedQuery<T>(
+    reference: string | QueryReference<unknown, unknown>,
+    params: unknown = {},
+): PaginatedQueryResult<T> {
+    const queryName = typeof reference === "string" ? reference : reference["tether.query"]
     const { tetherClient } = useTether()
     const skip = params === "pass"
     const paramsString = skip ? "" : JSON.stringify(params)

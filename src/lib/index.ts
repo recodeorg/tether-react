@@ -6,6 +6,7 @@
  *
  * @packageDocumentation
  */
+export type { QueryReference, MutationReference } from "./FunctionReference.js"
 export { useMutation } from "./UseMutation.js"
 export type { MutationResult } from "./UseMutation.js"
 export { useQuery } from "./UseQuery.js"
